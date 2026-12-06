@@ -34,20 +34,32 @@ jobs:
         run: npx capacitor-assets generate --android
       - name: Sync Android
         run: npx cap sync android
-      - name: Enable immersive fullscreen
+      -       - name: Enable immersive fullscreen
         run: |
-          FILE="android/app/src/main/java/ru/mineprealfa/game/MainActivity.java"
           python3 - <<'PY'
           from pathlib import Path
+
           p = Path("android/app/src/main/java/ru/mineprealfa/game/MainActivity.java")
           s = p.read_text()
-          s = s.replace(
-              "import android.os.Bundle;",
-              "import android.os.Bundle;\nimport android.view.WindowInsets;\nimport android.view.WindowInsetsController;"
-          )
-          s = s.replace(
-              "public class MainActivity extends BridgeActivity {",
-              """public class MainActivity extends BridgeActivity {
+
+          imports = [
+              "import android.view.WindowInsets;",
+              "import android.view.WindowInsetsController;"
+          ]
+
+          lines = s.splitlines()
+          package_index = next(i for i, line in enumerate(lines) if line.startswith("package "))
+
+          for imp in reversed(imports):
+              if imp not in s:
+                  lines.insert(package_index + 1, imp)
+
+          s = "\n".join(lines) + "\n"
+
+          if "onWindowFocusChanged" not in s:
+              s = s.replace(
+                  "public class MainActivity extends BridgeActivity {",
+                  """public class MainActivity extends BridgeActivity {
               @Override
               public void onWindowFocusChanged(boolean hasFocus) {
                   super.onWindowFocusChanged(hasFocus);
@@ -61,7 +73,8 @@ jobs:
                       }
                   }
               }"""
-          )
+              )
+
           p.write_text(s)
           PY
       - name: Build APK
