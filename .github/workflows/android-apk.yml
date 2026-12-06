@@ -34,7 +34,7 @@ jobs:
         run: npx capacitor-assets generate --android
       - name: Sync Android
         run: npx cap sync android
-      -       - name: Enable immersive fullscreen
+      - name: Enable immersive fullscreen
         run: |
           python3 - <<'PY'
           from pathlib import Path
